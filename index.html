@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><link rel="manifest" href="manifest.json">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاسب اليوسفي - النسخة المتكاملة</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap');
+        body { font-family: 'Tajawal', sans-serif; background-color: #f0f2f5; }
+        .header-gradient { background: linear-gradient(to bottom, #005599, #003366); }
+        .card-btn { transition: transform 0.2s; border-radius: 12px; cursor: pointer; }
+        .card-btn:active { transform: scale(0.95); }
+        .accordion-content { display: none; }
+        .accordion-content.active { display: block; }
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th { background-color: #f8fafc; color: #334155; font-weight: bold; padding: 12px 8px; border: 1px solid #e2e8f0; font-size: 13px; }
+        td { padding: 10px 8px; border: 1px solid #e2e8f0; text-align: center; font-size: 13px; }
+        .delete-btn, .preview-btn { cursor: pointer; transition: 0.2s; }
+        .delete-btn:hover, .preview-btn:hover { transform: scale(1.1); }
+        .delete-btn { color: #ef4444; }
+        .preview-btn { color: #3b82f6; }
+    </style>
+</head>
+<body class="pb-20">
+
+    <!-- Header -->
+    <div class="header-gradient text-white p-4 flex justify-between items-center shadow-lg sticky top-0 z-50 no-print">
+        <div class="flex items-center gap-3">
+            <i class="fas fa-bars text-xl"></i>
+            <h1 class="text-lg font-bold">محاسب اليوسفي</h1>
+        </div>
+        <div class="flex items-center gap-4">
+            <i class="fas fa-share-alt text-xl cursor-pointer hover:scale-110 transition-transform" onclick="shareApp()"></i>
+            <i class="fas fa-file-pdf text-2xl cursor-pointer hover:scale-110 transition-transform" onclick="printFullReport()"></i>
+            <span id="box-balance" class="text-xs bg-yellow-400 text-black px-3 py-1 rounded-full font-bold shadow-sm">رصيد الصندوق: 0</span>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="grid grid-cols-2 gap-4 p-4 no-print">
+        <div class="bg-white p-4 flex flex-col items-center justify-center card-btn shadow-md border-b-4 border-blue-600 text-blue-700" onclick="showSection('sales')">
+            <i class="fas fa-cart-plus text-3xl mb-2"></i>
+            <span class="font-bold">مبيعات</span>
+        </div>
+        <div class="bg-white p-4 flex flex-col items-center justify-center card-btn shadow-md border-b-4 border-red-600 text-red-700" onclick="showSection('purchases')">
+            <i class="fas fa-truck text-3xl mb-2"></i>
+            <span class="font-bold">مشتريات</span>
+        </div>
+        <div class="bg-white p-4 flex flex-col items-center justify-center card-btn shadow-md border-b-4 border-green-600 text-green-700" onclick="showSection('payments')">
+            <i class="fas fa-file-invoice-dollar text-3xl mb-2"></i>
+            <span class="font-bold">سند مالي</span>
+        </div>
+        <div class="bg-white p-4 flex flex-col items-center justify-center card-btn shadow-md border-b-4 border-orange-500 text-orange-700" onclick="showSection('inventory-report')">
+            <i class="fas fa-warehouse text-3xl mb-2"></i>
+            <span class="font-bold">المخزن</span>
+        </div>
+    </div>
+
+    <!-- Debt Quick View -->
+    <div class="grid grid-cols-2 gap-4 px-4 mb-4 no-print">
+        <div class="bg-blue-600 text-white p-4 rounded-xl flex flex-col items-center shadow-lg cursor-pointer" onclick="showSection('customers-debt')">
+            <i class="fas fa-users-cog mb-1"></i>
+            <span class="text-sm font-bold">كشف مديونية العملاء</span>
+        </div>
+        <div class="bg-red-700 text-white p-4 rounded-xl flex flex-col items-center shadow-lg cursor-pointer" onclick="showSection('suppliers-debt')">
+            <i class="fas fa-hand-holding-usd mb-1"></i>
+            <span class="text-sm font-bold">كشف ديون الموردين</span>
+        </div>
+    </div>
+
+    <!-- Main Navigation -->
+    <div class="px-4 space-y-3 no-print">
+        <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+            <div class="p-4 flex justify-between items-center bg-gray-50 border-b cursor-pointer" onclick="showSection('account-report')">
+                <span class="font-bold text-gray-700"><i class="fas fa-search-dollar ml-2 text-blue-600"></i>كشف حساب تفصيلي</span>
+                <i class="fas fa-chevron-left text-xs text-gray-400"></i>
+            </div>
+            <div class="p-4 flex justify-between items-center bg-gray-50 border-b cursor-pointer" onclick="toggleAccordion('admin-menu')">
+                <span class="font-bold text-gray-700"><i class="fas fa-cog ml-2 text-gray-400"></i>الإعدادات والحسابات</span>
+                <i class="fas fa-chevron-down text-xs text-gray-400"></i>
+            </div>
+            <div id="admin-menu" class="accordion-content bg-white">
+                <div class="p-4 border-b flex justify-between items-center hover:bg-gray-50 cursor-pointer" onclick="showSection('add-account')">
+                    <span>إضافة (عميل / مورد / صندوق)</span>
+                    <i class="fas fa-plus text-blue-500"></i>
+                </div>
+                <div class="p-4 border-b flex justify-between items-center hover:bg-gray-50 cursor-pointer" onclick="showSection('add-item')">
+                    <span>تعريف صنف جديد</span>
+                    <i class="fas fa-plus text-orange-500"></i>
+                </div>
+                <div class="p-4 border-b flex justify-between items-center hover:bg-gray-50 cursor-pointer" onclick="exportBackup()">
+                    <span><i class="fas fa-download ml-2 text-green-600"></i> تصدير نسخة احتياطية (ملف JSON)</span>
+                    <i class="fas fa-download text-green-600"></i>
+                </div>
+                <div class="p-4 border-b flex justify-between items-center hover:bg-gray-50 cursor-pointer" onclick="document.getElementById('import-file').click()">
+                    <span><i class="fas fa-upload ml-2 text-blue-600"></i> استيراد نسخة احتياطية</span>
+                    <i class="fas fa-upload text-blue-600"></i>
+                </div>
+                <div class="p-4 flex justify-between items-center hover:bg-gray-50 cursor-pointer" onclick="showDriveInstructions()">
+                    <span><i class="fab fa-google-drive ml-2 text-red-500"></i> رفع النسخة إلى Google Drive (تعليمات)</span>
+                    <i class="fas fa-question-circle text-gray-400"></i>
+                </div>
+                <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(this.files[0])">
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Container -->
+    <div id="modal-container" class="fixed inset-0 bg-black/70 hidden z-[100] flex items-center justify-center p-4 backdrop-blur-sm no-print">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="header-gradient p-4 text-white rounded-t-2xl flex justify-between items-center">
+                <button onclick="closeModal()" class="text-2xl font-bold hover:opacity-80 transition">&times;</button>
+                <h2 id="modal-title" class="font-bold text-center flex-1"></h2>
+                <i id="modal-pdf-icon" class="fas fa-file-pdf text-2xl cursor-pointer hover:scale-110 transition-transform" onclick="printCurrentModalReport()"></i>
+            </div>
+            <div id="modal-content" class="p-5 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <script>
+        const KEY = 'alyousifi_v9';
+        let appData = JSON.parse(localStorage.getItem(KEY)) || {
+            accounts: [{id: 'box_main', name: 'الصندوق الرئيسي', type: 'صندوق', balance: 0}],
+            items: [],
+            logs: [],
+            lastInvoiceNumber: 1000,
+            lastVoucherNumber: 500   // بداية ترقيم السندات
+        };
+
+        let currentModalType = null;
+
+        // ========== الوظائف الأساسية ==========
+        function save() {
+            localStorage.setItem(KEY, JSON.stringify(appData));
+            refreshHeader();
+        }
+
+        function refreshHeader() {
+            const box = appData.accounts.find(a => a.type === 'صندوق');
+            document.getElementById('box-balance').innerText = `رصيد الصندوق: ${box ? box.balance.toLocaleString() : 0} ر.ي`;
+        }
+
+        function closeModal() { document.getElementById('modal-container').classList.add('hidden'); currentModalType = null; }
+        function toggleAccordion(id) { document.getElementById(id).classList.toggle('active'); }
+
+        // ========== المشاركة ==========
+        async function shareApp() {
+            const currentUrl = window.location.href;
+            if (currentUrl.startsWith('file://')) {
+                alert('⚠️ لا يمكن مشاركة رابط محلي.\n\nلجعل التطبيق متاحًا عبر رابط:\n1. ارفع ملف HTML هذا على Netlify Drop (اسحب الملف إلى https://app.netlify.com/drop)\n2. احصل على رابط مثل https://اسم-موقعك.netlify.app\n3. شارك هذا الرابط عبر واتساب.\n\nأو يمكنك مشاركة الملف نفسه مباشرة عبر واتساب.');
+                if (navigator.clipboard) navigator.clipboard.writeText('لجعل التطبيق متاحًا عبر رابط: ارفع ملف index.html على Netlify Drop (https://app.netlify.com/drop) ثم شارك الرابط الناتج.');
+                return;
+            }
+            const shareData = { title: 'محاسب اليوسفي', text: 'تطبيق محاسبي متكامل', url: currentUrl };
+            if (navigator.share) try { await navigator.share(shareData); } catch(e) {}
+            else try { await navigator.clipboard.writeText(currentUrl); alert('تم نسخ الرابط'); } catch(e) { alert('لا يمكن المشاركة'); }
+        }
+
+        // ========== النسخ الاحتياطي ==========
+        function exportBackup() {
+            const dataStr = JSON.stringify(appData, null, 2);
+            const blob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `محاسب_اليوسفي_نسخة_احتياطية_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            alert('تم تصدير النسخة الاحتياطية');
+        }
+
+        function importBackup(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if (confirm('سيتم استبدال جميع البيانات الحالية. هل أنت متأكد؟')) {
+                        appData = importedData;
+                        save();
+                        alert('تم استيراد البيانات بنجاح. سيتم تحديث الصفحة.');
+                        window.location.reload();
+                    }
+                } catch (err) { alert('الملف غير صالح'); }
+            };
+            reader.readAsText(file);
+        }
+
+        function showDriveInstructions() {
+            alert(`📁 **كيفية رفع النسخة الاحتياطية إلى Google Drive يدويًا:**\n\n1. قم بتصدير النسخة الاحتياطية أولاً (اختر "تصدير نسخة احتياطية")\n2. افتح تطبيق Google Drive على هاتفك\n3. اضغط على "+" ثم "رفع"\n4. اختر الملف الذي قمت بتصديره\n5. سيتم حفظه في Drive ويمكنك استرداده لاحقًا باستخدام "استيراد نسخة احتياطية" من نفس الملف.\n\nملاحظة: يمكنك أيضًا رفع ملف HTML الخاص بالتطبيق نفسه إلى Drive لمشاركته.`);
+        }
+
+        // ========== المعاينة ==========
+        function previewInvoice(type) {
+            const isSale = type === 'sales';
+            const accSelect = document.getElementById('f_acc');
+            const itemSelect = document.getElementById('f_item');
+            const qty = document.getElementById('f_qty')?.value;
+            const price = document.getElementById('f_price')?.value;
+            if (!accSelect || !itemSelect || !qty || !price) { alert('يرجى إدخال البيانات أولاً'); return; }
+            const total = (parseFloat(qty) * parseFloat(price)).toLocaleString();
+            const mode = document.getElementById('f_pay_mode').value;
+            const date = document.getElementById('f_date').value;
+            const accName = accSelect.options[accSelect.selectedIndex]?.text || 'غير محدد';
+            const itemName = itemSelect.options[itemSelect.selectedIndex]?.text || 'غير محدد';
+            const invoiceNumber = (appData.lastInvoiceNumber || 1000) + 1;
+            const html = `
+                <div style="font-family:'Tajawal',sans-serif; direction:rtl; padding:20px;">
+                    <h1 style="text-align:center;">معاينة ${isSale ? 'فاتورة مبيعات' : 'فاتورة مشتريات'}</h1>
+                    <div><strong>رقم الفاتورة:</strong> ${invoiceNumber}</div>
+                    <div><strong>التاريخ:</strong> ${date}</div>
+                    <div><strong>${isSale ? 'العميل' : 'المورد'}:</strong> ${accName}</div>
+                    <div><strong>طريقة السداد:</strong> ${mode === 'نقدي' ? 'نقدي (صندوق)' : 'آجل (ذمم)'}</div>
+                    <table border="1" cellpadding="8" style="width:100%; margin-top:20px; border-collapse:collapse;">
+                        <thead> <th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th> </thead>
+                        <tbody> <td>${itemName}</td><td>${qty}</td><td>${parseFloat(price).toLocaleString()}</td><td>${total}</td> </tbody>
+                     </table>
+                    <div style="margin-top:20px;"><strong>إجمالي الفاتورة: ${total} ر.ي</strong></div>
+                    <div style="margin-top:30px; text-align:center;">
+                        <button onclick="window.print()" style="padding:10px 20px; background:#005599; color:white; border:none; border-radius:8px;">طباعة / حفظ PDF</button>
+                    </div>
+                </div>
+            `;
+            const previewWindow = window.open('', '_blank');
+            previewWindow.document.write(`<html><head><meta charset="UTF-8"><title>معاينة الفاتورة</title><style>body{font-family:'Tajawal',sans-serif; direction:rtl; margin:20px;} table{border-collapse:collapse; width:100%;} th,td{border:1px solid #aaa; padding:8px; text-align:center;}</style></head><body>${html}</body></html>`);
+            previewWindow.document.close();
+        }
+
+        function previewPaymentVoucher() {
+            const dir = document.getElementById('p_dir').value;
+            const accSelect = document.getElementById('p_acc');
+            const amount = document.getElementById('p_amount')?.value;
+            if (!accSelect || !amount) { alert('يرجى إدخال البيانات أولاً'); return; }
+            const accName = accSelect.options[accSelect.selectedIndex]?.text || 'غير محدد';
+            const voucherNumber = (appData.lastVoucherNumber || 500) + 1;
+            const html = `
+                <div style="font-family:'Tajawal',sans-serif; direction:rtl; padding:20px;">
+                    <h1 style="text-align:center;">معاينة سند ${dir === 'قبض' ? 'قبض' : 'صرف'}</h1>
+                    <div><strong>رقم السند:</strong> ${voucherNumber}</div>
+                    <div><strong>التاريخ:</strong> ${new Date().toISOString().split('T')[0]}</div>
+                    <div><strong>الحساب المقابل:</strong> ${accName}</div>
+                    <div><strong>المبلغ:</strong> ${parseFloat(amount).toLocaleString()} ر.ي</div>
+                    <div><strong>البيان:</strong> سند نقدي</div>
+                    <div style="margin-top:30px; text-align:center;">
+                        <button onclick="window.print()" style="padding:10px 20px; background:#005599; color:white; border:none; border-radius:8px;">طباعة / حفظ PDF</button>
+                    </div>
+                </div>
+            `;
+            const previewWindow = window.open('', '_blank');
+            previewWindow.document.write(`<html><head><meta charset="UTF-8"><title>معاينة السند</title><style>body{font-family:'Tajawal',sans-serif; direction:rtl; margin:20px;}</style></head><body>${html}</body></html>`);
+            previewWindow.document.close();
+        }
+
+        // ========== حذف الحساب ==========
+        function deleteAccount(accountId) {
+            if (!confirm('هل أنت متأكد من حذف هذا الحساب وجميع حركاته؟ لا يمكن التراجع.')) return;
+            const account = appData.accounts.find(a => a.id === accountId);
+            if (!account) return;
+            const logsToDelete = appData.logs.filter(l => l.accId === accountId);
+            for (let log of logsToDelete) reverseTransaction(log);
+            appData.accounts = appData.accounts.filter(a => a.id !== accountId);
+            appData.logs = appData.logs.filter(l => l.accId !== accountId);
+            save();
+            alert('تم حذف الحساب وجميع حركاته');
+            if (currentModalType) showSection(currentModalType);
+        }
+
+        function deleteTransaction(logId) {
+            if (!confirm('هل أنت متأكد من حذف هذه العملية؟ سيتم عكس تأثيرها.')) return;
+            const log = appData.logs.find(l => l.id === logId);
+            if (!log) return;
+            reverseTransaction(log);
+            appData.logs = appData.logs.filter(l => l.id !== logId);
+            save();
+            alert('تم حذف العملية');
+            if (currentModalType === 'account-report') {
+                const accSelect = document.getElementById('rep_acc_id');
+                if (accSelect && accSelect.value) loadReport(accSelect.value);
+            } else if (currentModalType === 'customers-debt' || currentModalType === 'suppliers-debt') {
+                showSection(currentModalType);
+            }
+        }
+
+        function reverseTransaction(log) {
+            const box = appData.accounts.find(a => a.type === 'صندوق');
+            const acc = appData.accounts.find(a => a.id === log.accId);
+            if (!acc) return;
+            if (log.type === 'مبيعات') {
+                if (log.payMode === 'نقدي') box.balance -= log.amount;
+                else acc.balance += log.amount;
+                if (log.itemId) { const item = appData.items.find(i => i.id === log.itemId); if (item) item.stock += log.qty; }
+            } else if (log.type === 'مشتريات') {
+                if (log.payMode === 'نقدي') box.balance += log.amount;
+                else acc.balance -= log.amount;
+                if (log.itemId) { const item = appData.items.find(i => i.id === log.itemId); if (item) item.stock -= log.qty; }
+            } else if (log.type === 'قبض') {
+                box.balance -= log.amount;
+                acc.balance -= log.amount;
+            } else if (log.type === 'صرف') {
+                box.balance += log.amount;
+                acc.balance += log.amount;
+            }
+        }
+
+        // ========== عمليات الإدخال ==========
+        function calcTotal() {
+            const q = parseFloat(document.getElementById('f_qty').value) || 0;
+            const p = parseFloat(document.getElementById('f_price').value) || 0;
+            document.getElementById('f_total_text').innerText = (q * p).toLocaleString();
+        }
+
+        function setDir(d) {
+            document.getElementById('p_dir').value = d;
+            document.getElementById('p_in').className = d === 'قبض' ? 'flex-1 p-3 bg-green-600 text-white' : 'flex-1 p-3 bg-gray-100';
+            document.getElementById('p_out').className = d === 'صرف' ? 'flex-1 p-3 bg-red-600 text-white' : 'flex-1 p-3 bg-gray-100';
+        }
+
+        function processInvoice(type) {
+            const accId = document.getElementById('f_acc').value;
+            const itemId = document.getElementById('f_item').value;
+            const qty = parseFloat(document.getElementById('f_qty').value);
+            const price = parseFloat(document.getElementById('f_price').value);
+            const mode = document.getElementById('f_pay_mode').value;
+            const total = qty * price;
+            if(!accId || !itemId || isNaN(total) || total <= 0) return alert("يرجى إكمال البيانات");
+            const acc = appData.accounts.find(a => a.id === accId);
+            const item = appData.items.find(i => i.id === itemId);
+            const box = appData.accounts.find(a => a.type === 'صندوق');
+            if(type === 'sales') {
+                if(item.stock < qty) return alert("المخزون غير كافٍ!");
+                item.stock -= qty;
+                if(mode === 'نقدي') box.balance += total; else acc.balance -= total;
+            } else {
+                item.stock += qty;
+                if(mode === 'نقدي') box.balance -= total; else acc.balance += total;
+            }
+            appData.lastInvoiceNumber = (appData.lastInvoiceNumber || 1000) + 1;
+            appData.logs.push({
+                id: Date.now(),
+                invoiceNumber: appData.lastInvoiceNumber,
+                date: document.getElementById('f_date').value,
+                accId: acc.id, accName: acc.name,
+                type: type === 'sales' ? 'مبيعات' : 'مشتريات',
+                details: `${item.name} (${qty})`,
+                amount: total, payMode: mode,
+                itemId: itemId, qty: qty, price: price
+            });
+            save(); closeModal();
+            alert(`تم حفظ الفاتورة رقم ${appData.lastInvoiceNumber}`);
+        }
+
+        function processPayment() {
+            const accId = document.getElementById('p_acc').value;
+            const amount = parseFloat(document.getElementById('p_amount').value);
+            const dir = document.getElementById('p_dir').value;
+            if(!accId || isNaN(amount) || amount <= 0) return alert("أدخل مبلغ صحيح");
+            const acc = appData.accounts.find(a => a.id === accId);
+            const box = appData.accounts.find(a => a.type === 'صندوق');
+            if(dir === 'قبض') { box.balance += amount; acc.balance += amount; }
+            else { box.balance -= amount; acc.balance -= amount; }
+            appData.lastVoucherNumber = (appData.lastVoucherNumber || 500) + 1;
+            appData.logs.push({
+                id: Date.now(),
+                voucherNumber: appData.lastVoucherNumber,
+                date: new Date().toISOString().split('T')[0],
+                accId: acc.id, accName: acc.name, type: dir,
+                details: 'سند نقدي', amount: amount, payMode: 'نقدي'
+            });
+            save(); closeModal();
+            alert(`تم ترحيل السند رقم ${appData.lastVoucherNumber}`);
+        }
+
+        function loadReport(id) {
+            if(!id) return;
+            const acc = appData.accounts.find(a => a.id === id);
+            const logs = appData.logs.filter(l => l.accId === id);
+            document.getElementById('btn-print-acc').classList.remove('hidden');
+            let html = `
+                <div class="bg-blue-900 text-white p-4 rounded-xl flex justify-between shadow-lg">
+                    <div><p class="text-[10px] opacity-70">الرصيد النهائي</p><h2 class="text-xl font-bold">${Math.abs(acc.balance).toLocaleString()} ر.ي</h2></div>
+                    <div class="font-bold pt-4 text-sm">${acc.balance === 0 ? 'خالص' : (acc.balance > 0 ? 'له' : 'عليه')}</div>
+                </div>
+                <div class="border rounded-xl overflow-hidden mt-4">
+                     <table>
+                        <thead> <th>التاريخ</th><th>رقم الفاتورة/السند</th><th>البيان</th><th>النوع</th><th>المبلغ</th><th>طريقة السداد</th><th></th> </thead>
+                        <tbody>
+                            ${logs.slice().reverse().map(l => `
+                                 <tr>
+                                    <td>${l.date}</td>
+                                    <td>${l.invoiceNumber || l.voucherNumber || '-'}</td>
+                                    <td>${l.details}</td>
+                                    <td>${l.type}</td>
+                                    <td>${l.amount.toLocaleString()}</td>
+                                    <td>${l.payMode}</td>
+                                    <td><i class="fas fa-trash-alt delete-btn" onclick="deleteTransaction(${l.id})"></i></td>
+                                 </tr>
+                            `).join('') || '<tr><td colspan="7">لا توجد حركات</td></tr>'}
+                        </tbody>
+                     </table>
+                </div>`;
+            document.getElementById('report_area').innerHTML = html;
+        }
+
+        function saveItem() {
+            const name = document.getElementById('it_name').value.trim();
+            const price = parseFloat(document.getElementById('it_price').value);
+            const stock = parseFloat(document.getElementById('it_stock').value);
+            if(!name || isNaN(price) || isNaN(stock)) return alert("أدخل جميع البيانات");
+            appData.items.push({ id: 'item_' + Date.now(), name, price, stock });
+            save(); closeModal(); alert("تم إضافة الصنف");
+        }
+
+        function saveAccount() {
+            const name = document.getElementById('ac_name').value.trim();
+            const type = document.getElementById('ac_type').value;
+            if(!name) return alert("أدخل اسم الحساب");
+            appData.accounts.push({ id: 'acc_' + Date.now(), name, type, balance: 0 });
+            save(); closeModal(); alert("تم إضافة الحساب");
+        }
+
+        // ========== عرض الشاشات (مع أزرار المعاينة) ==========
+        function showSection(type) {
+            const modal = document.getElementById('modal-container');
+            const title = document.getElementById('modal-title');
+            const content = document.getElementById('modal-content');
+            modal.classList.remove('hidden');
+            currentModalType = type;
+
+            if (type === 'sales' || type === 'purchases') {
+                const isSale = type === 'sales';
+                title.innerText = isSale ? "فاتورة مبيعات" : "فاتورة مشتريات";
+                const targetType = isSale ? 'عميل' : 'مورد';
+                content.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="flex gap-2">
+                            <select id="f_pay_mode" class="flex-1 p-3 border rounded-xl bg-gray-50 font-bold">
+                                <option value="آجل">آجل (ذمم)</option>
+                                <option value="نقدي">نقدي (صندوق)</option>
+                            </select>
+                            <input type="date" id="f_date" class="p-3 border rounded-xl" value="${new Date().toISOString().split('T')[0]}">
+                        </div>
+                        <select id="f_acc" class="w-full p-3 border rounded-xl"><option value="">-- اختر ${targetType} --</option>${appData.accounts.filter(a => a.type === targetType).map(a => `<option value="${a.id}">${a.name}</option>`).join('')}</select>
+                        <select id="f_item" class="w-full p-3 border rounded-xl"><option value="">-- اختر الصنف --</option>${appData.items.map(it => `<option value="${it.id}">${it.name} (متوفر: ${it.stock})</option>`).join('')}</select>
+                        <div class="grid grid-cols-2 gap-3"><input type="number" id="f_qty" placeholder="الكمية" class="p-3 border rounded-xl text-center" oninput="calcTotal()"><input type="number" id="f_price" placeholder="السعر" class="p-3 border rounded-xl text-center" oninput="calcTotal()"></div>
+                        <div class="bg-gray-900 text-white p-4 rounded-xl text-center"><h3 id="f_total_text" class="text-2xl font-bold">0.00</h3></div>
+                        <div class="flex gap-2"><button onclick="processInvoice('${type}')" class="flex-1 bg-blue-700 text-white p-4 rounded-xl font-bold">حفظ العملية</button><button onclick="previewInvoice('${type}')" class="flex-1 bg-gray-600 text-white p-4 rounded-xl font-bold"><i class="fas fa-eye ml-2"></i>معاينة</button></div>
+                    </div>`;
+            } else if (type === 'payments') {
+                title.innerText = "سند مالي";
+                content.innerHTML = `
+                    <div class="space-y-4 text-center">
+                        <div class="flex border rounded-xl overflow-hidden font-bold"><button id="p_in" onclick="setDir('قبض')" class="flex-1 p-3 bg-green-600 text-white">قبض (توريد)</button><button id="p_out" onclick="setDir('صرف')" class="flex-1 p-3 bg-gray-100">صرف (دفع)</button></div>
+                        <input type="hidden" id="p_dir" value="قبض">
+                        <select id="p_acc" class="w-full p-3 border rounded-xl"><option value="">-- الحساب المقابل --</option>${appData.accounts.filter(a => a.type !== 'صندوق').map(a => `<option value="${a.id}">${a.name} (${a.type})</option>`).join('')}</select>
+                        <input type="number" id="p_amount" placeholder="المبلغ" class="w-full p-3 border rounded-xl text-xl font-bold text-center">
+                        <div class="flex gap-2"><button onclick="processPayment()" class="flex-1 bg-green-700 text-white p-4 rounded-xl font-bold">تأكيد السند</button><button onclick="previewPaymentVoucher()" class="flex-1 bg-gray-600 text-white p-4 rounded-xl font-bold"><i class="fas fa-eye ml-2"></i>معاينة</button></div>
+                    </div>`;
+            } else if (type === 'customers-debt' || type === 'suppliers-debt') {
+                const isCust = type === 'customers-debt';
+                const targetType = isCust ? 'عميل' : 'مورد';
+                title.innerText = isCust ? "كشف مديونية العملاء" : "كشف ديون الموردين";
+                const list = appData.accounts.filter(a => a.type === targetType);
+                let total = 0;
+                content.innerHTML = `
+                    <div class="overflow-hidden border rounded-xl">
+                         <table><thead><tr><th>الاسم</th><th>المبلغ</th><th>الحالة</th><th></th></tr></thead>
+                         <tbody>${list.map(a => { total += Math.abs(a.balance); return `<tr><td>${a.name}</td><td class="font-bold">${Math.abs(a.balance).toLocaleString()}</td><td class="${a.balance>=0?'text-green-600':'text-red-600'} font-bold">${a.balance===0?'خالص':(a.balance>0?'له':'عليه')}</td><td><i class="fas fa-trash-alt delete-btn" onclick="deleteAccount('${a.id}')"></i></td></tr>`; }).join('') || '<tr><td colspan="4">لا توجد بيانات</td></tr>'}</tbody></table>
+                    </div>
+                    <div class="mt-4 p-4 bg-gray-100 rounded-xl flex justify-between font-bold text-blue-900"><span>إجمالي المبالغ المطلوبة:</span><span>${total.toLocaleString()} ر.ي</span></div>
+                    <button class="w-full bg-blue-600 text-white p-3 rounded-xl font-bold mt-4" onclick="generatePrintable('${type}')"><i class="fas fa-print ml-2"></i> طباعة كشف المديونية (PDF)</button>`;
+            } else if (type === 'account-report') {
+                title.innerText = "كشف حساب تفصيلي";
+                content.innerHTML = `<div class="space-y-4"><select id="rep_acc_id" class="w-full p-3 border rounded-xl" onchange="loadReport(this.value)"><option value="">-- اختر الحساب المطلوب --</option>${appData.accounts.map(a => `<option value="${a.id}">${a.name} (${a.type})</option>`).join('')}</select><div id="report_area"></div><button id="btn-print-acc" class="hidden w-full bg-blue-600 text-white p-3 rounded-xl font-bold mt-4" onclick="generatePrintable('account')">طباعة كشف الحساب</button></div>`;
+            } else if (type === 'inventory-report') {
+                title.innerText = "جرد المخزن";
+                content.innerHTML = `<div class="border rounded-xl overflow-hidden"><table><thead><tr><th>الصنف</th><th>السعر</th><th>الرصيد</th></tr></thead><tbody>${appData.items.map(it => `<tr><td>${it.name}</td><td>${it.price.toLocaleString()}</td><td class="font-bold text-blue-700">${it.stock}</td></tr>`).join('') || '<tr><td colspan="3">لا توجد أصناف</td></tr>'}</tbody></table></div><button class="w-full bg-orange-600 text-white p-3 rounded-xl font-bold mt-4" onclick="generatePrintable('inventory')">طباعة جرد المخزن</button>`;
+            } else if (type === 'add-item') {
+                title.innerText = "إضافة صنف جديد";
+                content.innerHTML = `<div class="space-y-4"><input type="text" id="it_name" placeholder="اسم الصنف" class="w-full p-3 border rounded-xl"><input type="number" id="it_price" placeholder="سعر البيع" class="w-full p-3 border rounded-xl"><input type="number" id="it_stock" placeholder="الرصيد الافتتاحي" class="w-full p-3 border rounded-xl"><button onclick="saveItem()" class="w-full bg-orange-600 text-white p-4 rounded-xl font-bold">حفظ الصنف</button></div>`;
+            } else if (type === 'add-account') {
+                title.innerText = "إضافة حساب جديد";
+                content.innerHTML = `<div class="space-y-4"><input type="text" id="ac_name" placeholder="اسم العميل أو المورد" class="w-full p-3 border rounded-xl"><select id="ac_type" class="w-full p-3 border rounded-xl"><option value="عميل">عميل</option><option value="مورد">مورد</option><option value="صندوق">صندوق</option></select><button onclick="saveAccount()" class="w-full bg-blue-700 text-white p-4 rounded-xl font-bold">حفظ الحساب</button></div>`;
+            }
+        }
+
+        // ========== وظائف الطباعة ==========
+        function generatePrintable(reportType) {
+            if(reportType === 'customers-debt') printCustomersDebt();
+            else if(reportType === 'suppliers-debt') printSuppliersDebt();
+            else if(reportType === 'account') printAccountReport();
+            else if(reportType === 'inventory') printInventory();
+            else printFullReport();
+        }
+
+        function printCustomersDebt() {
+            const list = appData.accounts.filter(a => a.type === 'عميل');
+            let total = 0, rows = '';
+            for(let a of list) { total += Math.abs(a.balance); rows += `<tr><td>${a.name}</td><td>${Math.abs(a.balance).toLocaleString()}</td><td>${a.balance===0?'خالص':(a.balance>0?'له':'عليه')}</td></tr>`; }
+            printWindow(`<div style="padding:20px;"><h1 style="text-align:center;">كشف مديونية العملاء</h1><table border="1" cellpadding="8"><thead><tr><th>الاسم</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody>${rows||'<tr><td colspan="3">لا توجد بيانات</td></tr>'}</tbody></table><div><strong>الإجمالي: ${total.toLocaleString()} ر.ي</strong></div></div>`);
+        }
+
+        function printSuppliersDebt() {
+            const list = appData.accounts.filter(a => a.type === 'مورد');
+            let total = 0, rows = '';
+            for(let a of list) { total += Math.abs(a.balance); rows += `<tr><td>${a.name}</td><td>${Math.abs(a.balance).toLocaleString()}</td><td>${a.balance===0?'خالص':(a.balance>0?'له':'عليه')}</td></tr>`; }
+            printWindow(`<div style="padding:20px;"><h1 style="text-align:center;">كشف ديون الموردين</h1><table border="1" cellpadding="8"><thead><tr><th>الاسم</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody>${rows||'<tr><td colspan="3">لا توجد بيانات</td></tr>'}</tbody></table><div><strong>الإجمالي: ${total.toLocaleString()} ر.ي</strong></div></div>`);
+        }
+
+        function printAccountReport() {
+            const accSelect = document.getElementById('rep_acc_id');
+            if(!accSelect || !accSelect.value) return alert("اختر حساباً أولاً");
+            const acc = appData.accounts.find(a => a.id === accSelect.value);
+            const logs = appData.logs.filter(l => l.accId === acc.id);
+            let rows = '';
+            for(let l of logs.slice().reverse()) rows += `<tr><td>${l.date}</td><td>${l.invoiceNumber || l.voucherNumber || '-'}</td><td>${l.details}</td><td>${l.type}</td><td>${l.amount.toLocaleString()}</td><td>${l.payMode}</td></tr>`;
+            printWindow(`<div style="padding:20px;"><h1 style="text-align:center;">كشف حساب: ${acc.name}</h1><div><strong>الرصيد النهائي: ${Math.abs(acc.balance).toLocaleString()} ر.ي</strong> (${acc.balance===0?'خالص':(acc.balance>0?'له':'عليه')})</div><table border="1" cellpadding="8"><thead><tr><th>التاريخ</th><th>رقم الفاتورة/السند</th><th>البيان</th><th>النوع</th><th>المبلغ</th><th>طريقة السداد</th></tr></thead><tbody>${rows||'<tr><td colspan="6">لا توجد حركات</td></tr>'}</tbody></table></div>`);
+        }
+
+        function printInventory() {
+            let rows = '';
+            for(let it of appData.items) rows += `<tr><td>${it.name}</td><td>${it.price.toLocaleString()}</td><td>${it.stock}</td></tr>`;
+            printWindow(`<div style="padding:20px;"><h1 style="text-align:center;">جرد المخزن</h1><table border="1" cellpadding="8"><thead><tr><th>الصنف</th><th>السعر</th><th>الرصيد</th></tr></thead><tbody>${rows||'<tr><td colspan="3">لا توجد أصناف</td></tr>'}</tbody></table></div>`);
+        }
+
+        function printFullReport() {
+            let accountsHtml = '', totalDebts = 0;
+            for(let acc of appData.accounts) {
+                accountsHtml += `<tr><td>${acc.name}</td><td>${acc.type}</td><td>${Math.abs(acc.balance).toLocaleString()}</td><td>${acc.balance===0?'خالص':(acc.balance>0?'له':'عليه')}</td></tr>`;
+                if(acc.type !== 'صندوق') totalDebts += Math.abs(acc.balance);
+            }
+            let itemsHtml = '';
+            for(let it of appData.items) itemsHtml += `<tr><td>${it.name}</td><td>${it.price.toLocaleString()}</td><td>${it.stock}</td></tr>`;
+            let logsHtml = '';
+            let lastLogs = [...appData.logs].reverse().slice(0, 10);
+            for(let l of lastLogs) logsHtml += `<tr><td>${l.date}</td><td>${l.invoiceNumber || l.voucherNumber || '-'}</td><td>${l.accName||l.details}</td><td>${l.type}</td><td>${l.amount.toLocaleString()}</td></tr>`;
+            printWindow(`
+                <div style="padding:20px;">
+                    <h1 style="text-align:center;">كشف عام - محاسب اليوسفي</h1>
+                    <h3>ملخص الأرصدة</h3>
+                    <table border="1" cellpadding="6"><thead><tr><th>اسم الحساب</th><th>النوع</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody>${accountsHtml}</tbody></table>
+                    <div><strong>إجمالي الذمم: ${totalDebts.toLocaleString()} ر.ي</strong></div>
+                    <h3>الأصناف في المخزن</h3>
+                    <table border="1" cellpadding="6"><thead><tr><th>الصنف</th><th>السعر</th><th>الرصيد</th></tr></thead><tbody>${itemsHtml||'<tr><td colspan="3">لا توجد أصناف</td></tr>'}</tbody></table>
+                    <h3>آخر 10 عمليات</h3>
+                    <table border="1" cellpadding="6"><thead><tr><th>التاريخ</th><th>رقم الفاتورة/السند</th><th>الحساب/البيان</th><th>النوع</th><th>المبلغ</th></tr></thead><tbody>${logsHtml||'<tr><td colspan="5">لا توجد حركات</td></tr>'}</tbody></table>
+                </div>
+            `);
+        }
+
+        function printWindow(contentHtml) {
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`<html><head><meta charset="UTF-8"><title>تقرير المحاسب</title><style>body{font-family:'Tajawal',sans-serif; direction:rtl; margin:20px;} table{border-collapse:collapse; width:100%;} th,td{border:1px solid #aaa; padding:8px; text-align:center;} th{background:#f2f2f2;} h1,h3{text-align:center;}</style></head><body>${contentHtml}</body></html>`);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        function printCurrentModalReport() { generatePrintable(currentModalType); }
+
+        refreshHeader();
+    </script>
+    <script>
+  // تسجيل Service Worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js')
+      .then(reg => console.log('Service Worker مسجل بنجاح', reg))
+      .catch(err => console.error('فشل تسجيل Service Worker', err));
+  }
+</script>
+</body>
+</html>
